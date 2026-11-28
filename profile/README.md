@@ -63,7 +63,8 @@ Repositórios para compilar o **LineageOS 22.2 com MicroG** para o **Redmi Note 
 | Repositório | Descrição |
 |---|---|
 | [packages_apps_ViPER4AndroidFX](https://github.com/WF-DT-Sapphire/packages_apps_ViPER4AndroidFX) | ViPER4Android FX |
-| [android_vendor_lawnchair](https://github.com/WF-DT-Sapphire/android_vendor_lawnchair) | Lawnchair e Lawnicons integrados na ROM |
+| [My patches](https://github.com/WF-DT-Sapphire/patches) | patches for my los|
+
 
 > [!TIP]
 > MicroG integrado via `lineageos4microg/android_vendor_partner_gms` no manifest.
