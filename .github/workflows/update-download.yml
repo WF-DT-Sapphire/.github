@@ -50,14 +50,15 @@ jobs:
           req = urllib.request.Request(FEED, headers={"User-Agent": "update-download"})
           _, name, url = latest(urllib.request.urlopen(req, timeout=60).read())
 
-          text = open(README, encoding="utf-8").read()
-          new, count = re.subn(
-              r"^(\| Downloads \| |- Downloads: ).*?( \|)?$",
-              lambda m: f"{m[1]}[{name}]({url}){m[2] or ''}",
-              text, flags=re.M)
-          if not count:
-              raise SystemExit("Linha de Downloads não encontrada")
-          open(README, "w", encoding="utf-8").write(new)
+          for path in (README, "README.md"):
+              text = open(path, encoding="utf-8").read()
+              new, count = re.subn(
+                  r"^(\| Downloads \| |- Downloads: ).*?( \|)?$",
+                  lambda m: f"{m[1]}[{name}]({url}){m[2] or ''}",
+                  text, flags=re.M)
+              if not count:
+                  raise SystemExit(f"Linha de Downloads não encontrada em {path}")
+              open(path, "w", encoding="utf-8").write(new)
           PY
 
       - name: Fazer commit se mudou
