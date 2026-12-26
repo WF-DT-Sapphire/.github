@@ -18,7 +18,7 @@ Navigation: [Current status](#current-status) · [Device, kernel and vendor](#de
 | Manifest | `local_manifests_sapphire @ sapphire16` |
 | microG | `android_vendor_partner_gms @ microg` |
 | Legacy | `lineage-22.2` branch kept separately |
-| Downloads | [SourceForge - whofoss](https://sourceforge.net/projects/whofoss/) |
+| Downloads | [lineage-23.2-20261213-UNOFFICIAL-sapphire-MicroG](https://sourceforge.net/projects/sapphire-roms/files/LineageOS/LineageOS-23.2/lineage-23.2-20261213-UNOFFICIAL-sapphire-MicroG.zip/download) |
 
 ---
 
@@ -99,4 +99,4 @@ Brave, Titanium, Gramophone, DAVx5 and Thunderbird prebuilts keep the APK out of
 - Kernel: msm-5.15 GKI, defconfig `vendor/sapphire_defconfig`
 - Manifest: branch `sapphire16`
 - Keys: `vendor/lineage-priv/keys/releasekey`
-- Downloads: [SourceForge - whofoss](https://sourceforge.net/projects/whofoss/)
+- Downloads: [lineage-23.2-20261213-UNOFFICIAL-sapphire-MicroG](https://sourceforge.net/projects/sapphire-roms/files/LineageOS/LineageOS-23.2/lineage-23.2-20261213-UNOFFICIAL-sapphire-MicroG.zip/download)
