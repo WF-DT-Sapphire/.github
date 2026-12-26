@@ -32,7 +32,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           python3 - <<'PY'
-          import json, subprocess
+          import json, re, subprocess
 
           OURS, OUR_BRANCH = "WF-DT-Sapphire/device_xiaomi_sapphire", "lineage-23.2"
           THEIRS, THEIR_BRANCH = "saroj-nokia/device_xiaomi_sapphire", "lineage-24.0"
@@ -55,13 +55,19 @@ jobs:
           body = (f"{len(log)} commits de `{THEIRS}@{THEIR_BRANCH}` sem equivalente idêntico em "
                   f"`{OUR_BRANCH}` (os adaptados à mão continuam aparecendo).\n\n" + "\n".join(lines))
 
-          found = json.loads(run("gh", "issue", "list", "--state", "open", "--limit", "100", "--json", "number,title"))
-          number = next((str(i["number"]) for i in found if i["title"] == TITLE), None)
+          found = json.loads(run("gh", "issue", "list", "--state", "open", "--limit", "100", "--json", "number,title,body"))
+          issue = next((i for i in found if i["title"] == TITLE), None)
+          number = str(issue["number"]) if issue else None
+          seen = {s[:7] for s in re.findall(r"/commit/([0-9a-f]+)", issue["body"])} if issue else set()
+          new = [l for s, l in zip(log, lines) if s[:7] not in seen]
           if number:
               run("gh", "issue", "edit", number, "--body", body)
+              if new:
+                  note = f"@WhoFoss {len(new)} commit(s) novo(s):\n\n" + "\n".join(new[:50])
+                  run("gh", "issue", "comment", number, "--body", note)
               if not log:
                   run("gh", "issue", "close", number)
           elif log:
-              run("gh", "issue", "create", "--title", TITLE, "--body", body)
+              run("gh", "issue", "create", "--title", TITLE, "--body", "@WhoFoss " + body)
           print(body)
           PY
