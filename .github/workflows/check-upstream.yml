@@ -2,9 +2,9 @@
 # Autor: WhoFoss
 # Programa: check-upstream.yml
 #
-# DESCRIÇÃO: Avisa por issue quando o upstream de um fork da org tem commits novos
-# Dependências: Python 3, gh
-# Recursos: execução semanal ou manual; um único issue; não altera os forks
+# DESCRIÇÃO: Lista em um issue os commits da DT do saroj-nokia que faltam na nossa
+# Dependências: Python 3, git, gh
+# Recursos: execução semanal ou manual; um único issue; não altera a DT
 ##############################################################################
 
 name: Verificar upstream
@@ -26,69 +26,42 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - name: Comparar forks e atualizar o issue
+      - name: Comparar a device tree e atualizar o issue
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-          ORG: ${{ github.repository_owner }}
         run: |
           python3 - <<'PY'
-          import json, os, subprocess
-          from urllib.parse import quote
+          import json, subprocess
 
-          ORG, TITLE = os.environ["ORG"], "Forks atrasados em relação ao upstream"
+          OURS, OUR_BRANCH = "WF-DT-Sapphire/device_xiaomi_sapphire", "lineage-23.2"
+          THEIRS, THEIR_BRANCH = "saroj-nokia/device_xiaomi_sapphire", "lineage-24.0"
+          TITLE = "Commits novos na DT do saroj-nokia"
 
-          # Executa o gh e devolve a saída
-          def gh(*args):
-              return subprocess.run(["gh", *args], check=True, capture_output=True, text=True).stdout
+          # Executa um comando e devolve a saída
+          def run(*args):
+              return subprocess.run(args, check=True, capture_output=True, text=True).stdout
 
-          # Consulta a API do GitHub
-          def api(path):
-              return json.loads(gh("api", path))
+          run("git", "clone", "-q", "--no-checkout", "-b", OUR_BRANCH, f"https://github.com/{OURS}", "dt")
+          run("git", "-C", "dt", "fetch", "-q", f"https://github.com/{THEIRS}", THEIR_BRANCH)
+          log = run("git", "-C", "dt", "log", "--no-merges", "--right-only", "--cherry-pick",
+                    "--format=%h%x09%cs%x09%s", "HEAD...FETCH_HEAD").splitlines()
 
-          # Compara o fork com a mesma branch do upstream, ou com a padrão dele
-          def compare(repo, parent):
-              owner, name = parent["owner"]["login"], parent["name"]
-              head = f"{ORG}:{repo['name']}:{quote(repo['default_branch'])}"
-              for branch in dict.fromkeys([repo["default_branch"], parent["default_branch"]]):
-                  try:
-                      data = api(f"repos/{owner}/{name}/compare/{quote(branch)}...{head}?per_page=1")
-                      return branch, data["behind_by"]
-                  except subprocess.CalledProcessError:
-                      continue
-              return None, None
+          lines = []
+          for entry in log[:300]:
+              sha, date, subject = entry.split("\t", 2)
+              subject = subject.replace("`", "'")
+              lines.append(f"- [{sha}](https://github.com/{THEIRS}/commit/{sha}) {date} `{subject}`")
+          body = (f"{len(log)} commits de `{THEIRS}@{THEIR_BRANCH}` sem equivalente idêntico em "
+                  f"`{OUR_BRANCH}` (os adaptados à mão continuam aparecendo).\n\n" + "\n".join(lines))
 
-          rows, failed, page = [], [], 1
-          while repos := api(f"orgs/{ORG}/repos?type=forks&per_page=100&page={page}"):
-              page += 1
-              for item in repos:
-                  if item["archived"]:
-                      continue
-                  repo = api(f"repos/{item['full_name']}")
-                  parent = repo.get("parent")
-                  if not parent:
-                      continue
-                  branch, behind = compare(repo, parent)
-                  if branch is None:
-                      failed.append(repo["name"])
-                  elif behind:
-                      url = (f"{repo['html_url']}/compare/{quote(repo['default_branch'])}..."
-                             f"{parent['owner']['login']}:{parent['name']}:{quote(branch)}")
-                      rows.append(f"| {repo['name']} | {parent['full_name']}@{branch} | [{behind}]({url}) |")
-
-          body = "Nenhum fork atrasado."
-          if rows:
-              body = "| Repositório | Upstream | Commits novos |\n|---|---|---|\n" + "\n".join(sorted(rows))
-          if failed:
-              body += "\n\nSem comparação possível: " + ", ".join(sorted(failed))
-
-          found = json.loads(gh("issue", "list", "--state", "open", "--limit", "100", "--json", "number,title"))
+          found = json.loads(run("gh", "issue", "list", "--state", "open", "--limit", "100", "--json", "number,title"))
           number = next((str(i["number"]) for i in found if i["title"] == TITLE), None)
           if number:
-              gh("issue", "edit", number, "--body", body)
-              if not rows and not failed:
-                  gh("issue", "close", number)
-          elif rows or failed:
-              gh("issue", "create", "--title", TITLE, "--body", body)
+              run("gh", "issue", "edit", number, "--body", body)
+              if not log:
+                  run("gh", "issue", "close", number)
+          elif log:
+              run("gh", "issue", "create", "--title", TITLE, "--body", body)
           print(body)
           PY
